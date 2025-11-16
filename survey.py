@@ -297,21 +297,50 @@ if state["demographics_saved"] and idx < len(state["order"]):
         if st.button("Submit responses", key=f"submit_{idx}"):
             cond_tracker = state["cond_tracker"][cond]
             t0, t1 = cond_tracker.get("start_ts"), cond_tracker.get("end_ts") or time.time()
+            # ---------------- SCORE ----------------
+            correct_count = sum(
+                1 for i, q in enumerate(COMPREHENSION[article_key])
+                if comp[i]["selected"] == q["choices"][q["a"]]
+            )
+
+            # ---------------- BUILD FINAL RECORD ----------------
             record = {
+                # Participant demographics
+                "age": state["demographics"]["age"],
+                "gender": state["demographics"]["gender"],
+                "qualification": state["demographics"]["qualification"],
+                "device": state["demographics"]["device"],
+                "reading_freq": state["demographics"]["reading_freq"],
+
+                # Experimental condition & assigned article
                 "condition": cond,
                 "article": article_key,
                 "order_index": idx,
+
+                # Timing
                 "start_ts": t0,
-                "end_ts": cond_tracker.get("end_ts"),
+                "end_ts": t1,
                 "time_spent_s": seconds_between(t0, t1),
+
+                # Interaction metrics
                 "viewed_chunks": cond_tracker.get("viewed_chunks"),
-                "interactions": cond_tracker.get("interactions"),
-                "comprehension_correct": sum(1 for i,q in enumerate(COMPREHENSION[article_key]) if q["choices"][q["a"]] == comp[i]["selected"]),
-                "comprehension_total": len(COMPREHENSION[article_key]),
+                "load_more_clicks": cond_tracker["interactions"]["load_more"],
+                "page_nav_clicks": cond_tracker["interactions"]["page_nav"],
+                "next_chunk_clicks": cond_tracker["interactions"]["next_chunk"],
+                "revisits": cond_tracker["interactions"]["revisits"],
+
+                # Comprehension performance
+                "score_correct": correct_count,
+                "score_total": len(COMPREHENSION[article_key]),
+
+                # Survey after reading
                 "confidence": confidence,
                 "perceived_experience": perceived,
-                "timestamp": now_iso()
+
+                # Timestamp
+                "submitted_at": now_iso()
             }
+
             append_to_sheet(record)
             state["responses"].append(record)
             state["current_condition_index"] += 1
